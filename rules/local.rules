@@ -1,0 +1,57 @@
+# ==============================================================================
+# CodeAlpha Network Intrusion Detection System (NIDS) - Custom Detection Rules
+# Author: Task 4 Intern
+# Standard: Suricata / Snort Compatible Ruleset
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. ICMP ANOMALIES & DOS ATTACKS
+# ------------------------------------------------------------------------------
+
+# Detect ICMP Ping Flood (Rapid ICMP Echo Requests from single source)
+alert icmp any any -> $HOME_NET any (msg:"[CodeAlpha NIDS] ICMP Ping Flood Detected"; itype:8; threshold:type both, track by_src, count 20, seconds 5; classtype:denial-of-service; sid:1000001; rev:1;)
+
+# Detect Oversized ICMP Echo Request (Ping of Death Signature)
+alert icmp any any -> $HOME_NET any (msg:"[CodeAlpha NIDS] Oversized ICMP Packet (Potential Ping of Death)"; dsize:>1000; itype:8; classtype:bad-unknown; sid:1000002; rev:1;)
+
+# ------------------------------------------------------------------------------
+# 2. NETWORK RECONNAISSANCE & PORT SCANS
+# ------------------------------------------------------------------------------
+
+# Detect Nmap TCP SYN Port Scan (Rapid SYN packets to multiple destination ports)
+alert tcp any any -> $HOME_NET any (msg:"[CodeAlpha NIDS] Nmap TCP SYN Port Scan Detected"; flags:S; threshold:type both, track by_src, count 15, seconds 3; classtype:attempted-recon; sid:1000003; rev:1;)
+
+# Detect Nmap TCP NULL Scan (Packets with no TCP control flags set)
+alert tcp any any -> $HOME_NET any (msg:"[CodeAlpha NIDS] Stealth Reconnaissance: TCP NULL Scan"; flags:0; classtype:attempted-recon; sid:1000004; rev:1;)
+
+# Detect Nmap TCP XMAS Scan (FIN, PUSH, and URG flags set simultaneously)
+alert tcp any any -> $HOME_NET any (msg:"[CodeAlpha NIDS] Stealth Reconnaissance: TCP XMAS Scan"; flags:FPU; classtype:attempted-recon; sid:1000005; rev:1;)
+
+# Detect Nmap TCP FIN Scan (FIN flag only without established connection)
+alert tcp any any -> $HOME_NET any (msg:"[CodeAlpha NIDS] Stealth Reconnaissance: TCP FIN Scan"; flags:F; classtype:attempted-recon; sid:1000006; rev:1;)
+
+# ------------------------------------------------------------------------------
+# 3. AUTHENTICATION & BRUTE FORCE ATTACKS
+# ------------------------------------------------------------------------------
+
+# Detect SSH Rapid Connection Burst (Potential Brute-Force Password Guessing)
+alert tcp any any -> $HOME_NET 22 (msg:"[CodeAlpha NIDS] High Volume SSH Connection Burst (Brute-Force Attempt)"; flags:S; threshold:type threshold, track by_src, count 6, seconds 30; classtype:attempted-admin; sid:1000007; rev:1;)
+
+# Detect FTP Rapid Connection Burst
+alert tcp any any -> $HOME_NET 21 (msg:"[CodeAlpha NIDS] High Volume FTP Connection Burst"; flags:S; threshold:type threshold, track by_src, count 6, seconds 30; classtype:attempted-admin; sid:1000008; rev:1;)
+
+# ------------------------------------------------------------------------------
+# 4. WEB APPLICATION EXPLOIT ATTEMPTS
+# ------------------------------------------------------------------------------
+
+# Detect SQL Injection Attempt via UNION SELECT in HTTP URI
+alert http any any -> $HOME_NET any (msg:"[CodeAlpha NIDS] HTTP SQL Injection (UNION SELECT keyword)"; http.uri; content:"UNION SELECT"; nocase; classtype:web-application-attack; sid:1000009; rev:1;)
+
+# Detect SQL Injection Attempt via Boolean Logic Bypass (' OR '1'='1)
+alert http any any -> $HOME_NET any (msg:"[CodeAlpha NIDS] HTTP SQL Injection (Tautology Bypass Pattern)"; http.uri; pcre:"/(\%27|\')\s*(or|and)\s*(\%27|\'|\d+)/i"; classtype:web-application-attack; sid:1000010; rev:1;)
+
+# Detect Cross-Site Scripting (XSS) Tag Injection in HTTP URI
+alert http any any -> $HOME_NET any (msg:"[CodeAlpha NIDS] HTTP Cross-Site Scripting (XSS Tag Probe)"; http.uri; pcre:"/<script[^>]*>|%3Cscript/i"; classtype:web-application-attack; sid:1000011; rev:1;)
+
+# Detect Directory Traversal Path Injection in HTTP URI
+alert http any any -> $HOME_NET any (msg:"[CodeAlpha NIDS] HTTP Directory Traversal (Dot-Dot-Slash Probe)"; http.uri; content:"../"; classtype:web-application-attack; sid:1000012; rev:1;)

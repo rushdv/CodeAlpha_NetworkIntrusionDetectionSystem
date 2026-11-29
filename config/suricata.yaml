@@ -1,0 +1,83 @@
+# %YAML 1.1
+---
+# ==============================================================================
+# CodeAlpha Network Intrusion Detection System (NIDS) - Suricata Configuration
+# Reference: Task 4 Internship Deliverable
+# ==============================================================================
+
+# Network variable definitions
+vars:
+  address-groups:
+    HOME_NET: "[192.168.0.0/16,10.0.0.0/8,172.16.0.0/12,127.0.0.1/32]"
+    EXTERNAL_NET: "!$HOME_NET"
+    HTTP_SERVERS: "$HOME_NET"
+    SQL_SERVERS: "$HOME_NET"
+
+  port-groups:
+    HTTP_PORTS: "80,8080,8000,8888,3000,5000"
+    SHELLCODE_PORTS: "!80"
+    SSH_PORTS: "22"
+
+# Default rule files to include
+default-rule-path: /run/media/aevum7/Lab/Cyber/CodeAlpha/Cybersecurity/Project/Task 04/CodeAlpha_NetworkIntrusionDetectionSystem/rules
+rule-files:
+  - local.rules
+
+# Logging and Alert Outputs
+outputs:
+  # Fast log: Single-line human readable alerts
+  - fast:
+      enabled: yes
+      filename: fast.log
+      append: yes
+
+  # EVE-JSON: Extensible Event Format used by the Response Engine and Dashboard
+  - eve-log:
+      enabled: yes
+      filetype: regular
+      filename: eve.json
+      types:
+        - alert:
+            payload: yes
+            payload-buffer-size: 4kb
+            payload-printable: yes
+            packet: yes
+            metadata: yes
+            tagged-packets: yes
+        - anomaly:
+            enabled: yes
+            types:
+              decode: yes
+              stream: yes
+              applayer: yes
+        - http:
+            extended: yes
+        - dns:
+            version: 2
+        - tls:
+            extended: yes
+        - drop:
+            alerts: yes
+
+# Protocol decoders and flow settings
+app-layer:
+  protocols:
+    http:
+      enabled: yes
+    tls:
+      enabled: yes
+    ftp:
+      enabled: yes
+    ssh:
+      enabled: yes
+    dns:
+      global-memcap: 16mb
+      state-memcap: 512kb
+
+# Capture interface defaults
+af-packet:
+  - interface: default
+    threads: auto
+    cluster-id: 99
+    cluster-type: cluster_flow
+    defrag: yes
