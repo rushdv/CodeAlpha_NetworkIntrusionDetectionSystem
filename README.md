@@ -3,41 +3,37 @@
 ![Cybersecurity](https://img.shields.io/badge/Domain-Cybersecurity-red.svg)
 ![Task](https://img.shields.io/badge/CodeAlpha-Task%2004-blue.svg)
 ![Engine](https://img.shields.io/badge/Engine-Suricata%207.x-orange.svg)
-![Python](https://img.shields.io/badge/Python-3.9%2B-blue.svg)
-![Dashboard](https://img.shields.io/badge/UI-Streamlit-red.svg)
-![Defense](https://img.shields.io/badge/Mitigation-iptables%20IPS-green.svg)
+![Taxonomy](https://img.shields.io/badge/Framework-MITRE%20ATT%26CK%20v14-purple.svg)
+![Defense](https://img.shields.io/badge/Mitigation-Stateful%20Jail%20IPS-green.svg)
+![Forensics](https://img.shields.io/badge/Analysis-Hex%20Disassembly%20%26%20Entropy-blue.svg)
 
-An enterprise-grade **Network Intrusion Detection System (NIDS)** and **Intrusion Prevention System (IPS)** built as part of the **CodeAlpha Cybersecurity Internship Program (Task 4)**. This project integrates the **Suricata** inspection engine, custom signature detection rules, a Python-driven automated firewall response daemon, an attack simulation generator, and an interactive **Streamlit SOC Threat Monitoring Dashboard**.
+An enterprise-grade **Network Intrusion Detection System (NIDS)** and **Intrusion Prevention System (IPS)** engineered for the **CodeAlpha Cybersecurity Internship Program (Task 4)**. 
+
+Beyond standard signature matching, this system incorporates:
+1. **Suricata 7.x Inspection Engine** with 12 custom intrusion signatures.
+2. **Stateful Progressive Quarantine (Fail2ban-style Jail)** featuring exponential backoff tiers, background TTL reapers, and `/24` subnet defense.
+3. **Deep Packet Forensics & Shannon Entropy Analyzer** generating Wireshark-grade Hex/ASCII disassemblies.
+4. **MITRE ATT&CK Framework Taxonomy Alignment** mapping all alerts to enterprise tactics and techniques.
+5. **Dual Interface**: A raw terminal operator console (`nids_console.py`) for security engineers, and a high-density **Streamlit SOC Threat Monitoring Dashboard** (`app.py`).
 
 ---
 
 ## Table of Contents
-- [Project Overview](#project-overview)
 - [System Architecture](#system-architecture)
-- [Core Features](#core-features)
+- [Enterprise Capabilities](#enterprise-capabilities)
+  - [1. Stateful Progressive IPS Jail](#1-stateful-progressive-ips-jail)
+  - [2. Deep Packet Forensics & Shannon Entropy](#2-deep-packet-forensics--shannon-entropy)
+  - [3. MITRE ATT&CK Taxonomy Mapping](#3-mitre-attck-taxonomy-mapping)
 - [Repository Structure](#repository-structure)
-- [Detection Rules Catalog](#detection-rules-catalog)
-- [Installation & Prerequisites](#installation--prerequisites)
+- [Detection Rules & MITRE Catalog](#detection-rules--mitre-catalog)
+- [Installation & Quickstart](#installation--quickstart)
 - [Execution & Usage Guide](#execution--usage-guide)
-  - [1. Running the Automated Threat Responder](#1-running-the-automated-threat-responder)
-  - [2. Simulating Attack Traffic](#2-simulating-attack-traffic)
-  - [3. Launching the SOC Security Dashboard](#3-launching-the-soc-security-dashboard)
-  - [4. Running with Live Suricata Daemon](#4-running-with-live-suricata-daemon)
+  - [1. Stateful IPS Auto-Responder](#1-stateful-ips-auto-responder)
+  - [2. Raw Terminal Operator Console](#2-raw-terminal-operator-console)
+  - [3. Attack Traffic Generator](#3-attack-traffic-generator)
+  - [4. Interactive SOC Dashboard](#4-interactive-soc-dashboard)
 - [Demonstration & Submission Guide](#demonstration--submission-guide)
-- [License & Disclaimer](#license--disclaimer)
-
----
-
-## Project Overview
-
-Modern enterprise networks face continuous automated reconnaissance, denial-of-service floods, credential stuffing, and web application exploit attempts. A passive detector is often not enough; security operations require real-time detection coupled with automated mitigation.
-
-This project delivers:
-1. **Network-Based Intrusion Detection**: High-performance packet inspection using Suricata and signature rulesets.
-2. **Custom Detection Signatures**: Hand-crafted rules targeting ICMP floods, stealth TCP scans (SYN, NULL, XMAS), SSH brute-force bursts, and Web attacks (SQLi, XSS, Directory Traversal).
-3. **Automated Incident Response (IPS)**: Real-time daemon monitoring the Suricata `eve.json` event telemetry, enforcing severity policies, and issuing `iptables` DROP commands to neutralize attackers.
-4. **Interactive SOC Dashboard**: A dark-mode security operations dashboard providing threat distribution analytics, top attacker IP breakdowns, and active firewall audit tracking.
-5. **Attack Simulator**: A self-contained simulation tool enabling immediate reproduction and demonstration of attacks without requiring an external multi-machine lab.
+- [License](#license)
 
 ---
 
@@ -45,66 +41,79 @@ This project delivers:
 
 ```mermaid
 flowchart TD
-    subgraph TrafficSource["1. Network Traffic Source"]
-        LiveTraffic["Live Network Interface\n(e.g., eth0 / wlan0)"]
-        Simulator["Attack Simulator\n(simulator/attack_simulation.py)"]
+    subgraph Ingestion["1. Network Ingestion Layer"]
+        LiveNIC["Live Network Interface\n(e.g., eth0 / wlan0)"]
+        Simulator["Threat Simulator\n(simulator/attack_simulation.py)"]
     end
 
-    subgraph InspectionEngine["2. Detection & Inspection Engine"]
-        Suricata["Suricata NIDS Engine\n(config/suricata.yaml)"]
-        CustomRules["Custom Signatures\n(rules/local.rules)"]
-        Suricata --- CustomRules
+    subgraph Inspection["2. Signature & Heuristics Engine"]
+        Suricata["Suricata Engine\n(config/suricata.yaml)"]
+        LocalRules["Custom Signatures\n(rules/local.rules)"]
+        Suricata --- LocalRules
     end
 
-    subgraph TelemetryLogs["3. Telemetry & Log Output"]
-        EVE["Extensible Event Format\n(logs/eve.json)"]
-        FastLog["Fast Alert Log\n(logs/fast.log)"]
+    subgraph Telemetry["3. Telemetry Stream"]
+        EVE["EVE-JSON Telemetry\n(logs/eve.json)"]
     end
 
-    subgraph DefenseLayer["4. Automated Defense (IPS)"]
-        Responder["Automated Threat Responder\n(response_engine/auto_responder.py)"]
+    subgraph Forensics["4. Deep Forensics & MITRE Taxonomy"]
+        Dissector["Hex/ASCII Disassembly & Shannon Entropy\n(forensics/packet_inspector.py)"]
+        MitreMap["MITRE ATT&CK Matrix\n(rules/mitre_mapping.json)"]
+        EVE --> Dissector
+        Dissector --- MitreMap
+    end
+
+    subgraph IPS["5. Stateful Jail & Mitigation Engine"]
+        AutoResp["Threat Responder\n(response_engine/auto_responder.py)"]
+        JailMgr["Progressive Jail Engine\n(response_engine/jail_manager.py)"]
         IPTables["Firewall Drop Rule\n(iptables -I INPUT -s <IP> -j DROP)"]
-        AuditLog["Mitigation Audit Trail\n(logs/blocked_ips.log)"]
+        Reaper["TTL Reaper Daemon\n(Auto-Unban on Expiry)"]
+        JailState["Jail State Export\n(logs/jail_state.json)"]
+        
+        EVE --> AutoResp
+        AutoResp --> JailMgr
+        JailMgr --> IPTables
+        JailMgr --> Reaper
+        JailMgr --> JailState
     end
 
-    subgraph VisualizationLayer["5. SOC Monitoring Dashboard"]
-        StreamlitApp["Interactive SOC Dashboard\n(dashboard/app.py)"]
+    subgraph Operations["6. Dual Operator Interface"]
+        CLI["Terminal Operator Console\n(operator/nids_console.py)"]
+        SOC["Interactive SOC Dashboard\n(dashboard/app.py)"]
+        
+        Dissector --> CLI
+        JailState --> CLI
+        Dissector --> SOC
+        JailState --> SOC
     end
 
-    LiveTraffic -->|Packet Stream| Suricata
-    Simulator -->|Simulated Probes & Alerts| Suricata
-    Simulator -.->|Direct Synthetic Telemetry| EVE
-
-    Suricata -->|Alert Events| EVE
-    Suricata -->|Text Alerts| FastLog
-
-    EVE -->|Real-Time Tail| Responder
-    Responder -->|Trigger Block| IPTables
-    Responder -->|Log Action| AuditLog
-
-    EVE -->|Data Ingestion| StreamlitApp
-    AuditLog -->|Active Bans| StreamlitApp
+    LiveNIC --> Suricata
+    Simulator --> Suricata
+    Simulator -.-> EVE
+    Suricata --> EVE
 ```
 
 ---
 
-## Core Features
+## Enterprise Capabilities
 
-* **Custom Suricata Ruleset (`local.rules`)**:
-  - Covers multi-layer threats from Layer 3/4 network scans to Layer 7 application exploits.
-  - Granular thresholding and event rate limiting to prevent false positives.
-* **Intelligent Auto-Responder (`auto_responder.py`)**:
-  - Automated threat evaluation engine based on severity levels and frequency windows.
-  - Whitelist safeguard to protect internal gateways, loopback, and critical infrastructure.
-  - Non-destructive `dry-run` simulation mode for unprivileged test runs.
-  - Full audit logging with IP tracking, timestamps, reasons, and unblock capabilities.
-* **Multi-Vector Threat Simulator (`attack_simulation.py`)**:
-  - Generates SYN scans, NULL scans, XMAS scans, ICMP floods, SSH bursts, and HTTP exploit payloads.
-* **Streamlit SOC Operations Dashboard (`app.py`)**:
-  - Key Performance Indicators (Total alerts, Critical threats, Unique malicious IPs, Firewall drops).
-  - Plotly-powered threat severity donut chart, top attacker IP rankings, and protocol breakdown.
-  - Interactive searchable alert log with multi-select severity and protocol filters.
-  - Active firewall ban list table with mitigation status.
+### 1. Stateful Progressive IPS Jail
+Static permanent firewall drops present severe risks (e.g. attacker spoofing legitimate services to cause Self-Denial of Service). This system implements a dynamic state machine:
+* **Tier 1 (First Reconnaissance Strike):** 300-second (5 min) temporary quarantine.
+* **Tier 2 (Repeated Scan / High Severity):** 1,800-second (30 min) extended block.
+* **Tier 3 (Persistent Exploit / 3+ Strikes):** Permanent kernel-level firewall drop.
+* **Background TTL Reaper Daemon:** Thread periodically scans elapsed quarantines and cleans up firewall rules automatically.
+* **Subnet CIDR Aggregation (/24 Defense):** If $\ge 3$ distinct host IPs from the same `/24` subnet attack within a sliding window, the engine escalates to drop the entire subnet block.
+
+### 2. Deep Packet Forensics & Shannon Entropy
+When an alert fires, security analysts require payload-level ground truth:
+* **Canonical Hex/ASCII Disassembly:** Converts offending packet bytes into 16-byte aligned Wireshark/tcpdump hex view.
+* **Shannon Entropy Calculation:**
+  $$H(X) = -\sum_{i=1}^{n} P(x_i) \log_2 P(x_i)$$
+  Calculates bit-per-byte randomness ($0.0 \le H \le 8.0$) to flag encrypted shellcode or obfuscated exploit payloads.
+
+### 3. MITRE ATT&CK Taxonomy Mapping
+Every signature rule maps directly to standard MITRE Enterprise Tactics (Initial Access, Execution, Credential Access, Discovery, Impact) and Techniques (e.g., `T1190`, `T1046`, `T1110.001`).
 
 ---
 
@@ -113,63 +122,58 @@ flowchart TD
 ```plaintext
 CodeAlpha_NetworkIntrusionDetectionSystem/
 ├── config/
-│   └── suricata.yaml               # Suricata engine configuration & EVE-JSON settings
+│   └── suricata.yaml               # Suricata configuration & EVE output
 ├── rules/
-│   └── local.rules                 # Custom NIDS signature definitions
+│   ├── local.rules                 # Custom detection signatures (12 rules)
+│   └── mitre_mapping.json          # MITRE ATT&CK taxonomy database
 ├── response_engine/
-│   └── auto_responder.py           # Automated incident response daemon (IPS)
-├── simulator/
-│   └── attack_simulation.py        # Threat & attack traffic generator
+│   ├── auto_responder.py           # Real-time alert follower & IPS daemon
+│   └── jail_manager.py             # Stateful progressive quarantine & TTL reaper
+├── forensics/
+│   └── packet_inspector.py         # Hex dumper, Shannon entropy, & MITRE enricher
+├── operator/
+│   └── nids_console.py             # Raw ANSI terminal operator monitor
 ├── dashboard/
-│   └── app.py                      # Streamlit SOC monitoring dashboard
+│   └── app.py                      # Interactive Streamlit SOC monitor
+├── simulator/
+│   └── attack_simulation.py        # Threat traffic generator
 ├── logs/
-│   ├── sample_eve.json             # Baseline demonstration telemetry dataset
-│   └── blocked_ips.log             # Firewall action audit log
+│   ├── sample_eve.json             # Baseline telemetry dataset
+│   └── blocked_ips.log             # Mitigation audit trail
 ├── requirements.txt                # Python dependencies
-├── .gitignore                      # Git exclusion rules for runtime logs
-└── README.md                       # Complete technical documentation
+├── .gitignore                      # Git artifact exclusions
+└── README.md                       # Comprehensive documentation
 ```
 
 ---
 
-## Detection Rules Catalog
+## Detection Rules & MITRE Catalog
 
-The custom rules located in [`rules/local.rules`](rules/local.rules) include:
-
-| SID | Attack Vector | Detection Signature | Classification | Severity |
-| :---: | :--- | :--- | :--- | :---: |
-| **1000001** | ICMP Flood | Rapid Echo requests exceeding 20 pkts/5s | Denial of Service | Medium (2) |
-| **1000002** | Ping of Death | Oversized ICMP payload (`dsize > 1000`) | Potentially Bad Traffic | Critical (1) |
-| **1000003** | Port Scanning | Nmap TCP SYN scan burst (>15 ports/3s) | Attempted Information Leak | Medium (2) |
-| **1000004** | Stealth Scan | TCP NULL scan (no flags set) | Attempted Information Leak | Medium (2) |
-| **1000005** | Stealth Scan | TCP XMAS scan (FIN, PUSH, URG flags) | Attempted Information Leak | Medium (2) |
-| **1000006** | Stealth Scan | TCP FIN scan | Attempted Information Leak | Medium (2) |
-| **1000007** | Brute Force | High-frequency SSH connection attempts | Attempted Administrator Access | Critical (1) |
-| **1000008** | Brute Force | High-frequency FTP connection attempts | Attempted Administrator Access | Critical (1) |
-| **1000009** | SQL Injection | HTTP URI contains `UNION SELECT` | Web Application Attack | Critical (1) |
-| **1000010** | SQL Injection | Boolean tautology bypass (`' OR '1'='1`) | Web Application Attack | Critical (1) |
-| **1000011** | Cross-Site Scripting | `<script>` tag or encoded tag in HTTP URI | Web Application Attack | Medium (2) |
-| **1000012** | Path Traversal | Directory traversal pattern (`../`) in URI | Web Application Attack | Medium (2) |
+| SID | Attack Signature | Classification | Severity | MITRE Tactic | MITRE Technique |
+| :---: | :--- | :--- | :---: | :--- | :--- |
+| **1000001** | ICMP Ping Flood | Denial of Service | Medium (2) | Impact | `T1498.001` (Direct Network Flood) |
+| **1000002** | Oversized ICMP (Ping of Death) | Potentially Bad Traffic | Critical (1) | Impact | `T1499.001` (OS Exhaustion Flood) |
+| **1000003** | Nmap TCP SYN Port Scan | Attempted Recon | Medium (2) | Discovery | `T1046` (Network Service Discovery) |
+| **1000004** | Stealth TCP NULL Scan | Attempted Recon | Medium (2) | Discovery | `T1046` (Stealth Null Scan) |
+| **1000005** | Stealth TCP XMAS Scan | Attempted Recon | Medium (2) | Discovery | `T1046` (Stealth Xmas Scan) |
+| **1000006** | Stealth TCP FIN Scan | Attempted Recon | Medium (2) | Discovery | `T1046` (Stealth FIN Scan) |
+| **1000007** | High Volume SSH Connection Burst | Attempted Admin Access | Critical (1) | Credential Access | `T1110.001` (Password Guessing) |
+| **1000008** | High Volume FTP Connection Burst | Attempted Admin Access | Critical (1) | Credential Access | `T1110.001` (Password Guessing) |
+| **1000009** | HTTP SQLi (UNION SELECT) | Web App Attack | Critical (1) | Initial Access | `T1190` (Exploit Public-Facing App) |
+| **1000010** | HTTP SQLi (Boolean Tautology) | Web App Attack | Critical (1) | Initial Access | `T1190` (Exploit Public-Facing App) |
+| **1000011** | HTTP Cross-Site Scripting (XSS) | Web App Attack | Medium (2) | Execution | `T1059.007` (JavaScript Injection) |
+| **1000012** | HTTP Directory Traversal (../) | Web App Attack | Medium (2) | Discovery | `T1083` (Path Traversal) |
 
 ---
 
-## Installation & Prerequisites
+## Installation & Quickstart
 
-### 1. Operating System
-- Linux (Fedora, Ubuntu, Debian, Arch, or CentOS/RHEL).
-
-### 2. Install Suricata (Optional for live capture, or use sample logs)
 ```bash
-# On Fedora / RHEL:
-sudo dnf install -y suricata
+# Clone repository
+git clone https://github.com/rushdv/CodeAlpha_NetworkIntrusionDetectionSystem.git
+cd CodeAlpha_NetworkIntrusionDetectionSystem
 
-# On Ubuntu / Debian:
-sudo apt update && sudo apt install -y suricata
-```
-
-### 3. Install Python Dependencies
-Set up a virtual environment and install the required visualization libraries:
-```bash
+# Setup virtual environment
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
@@ -179,68 +183,58 @@ pip install -r requirements.txt
 
 ## Execution & Usage Guide
 
-### 1. Running the Automated Threat Responder
-The response engine monitors detection telemetry and mitigates malicious hosts:
-
+### 1. Stateful IPS Auto-Responder
+Monitors incoming alerts, applies progressive jail quarantine, and expires elapsed bans:
 ```bash
 # Batch mode analysis against existing logs (safe dry-run mode):
 python3 response_engine/auto_responder.py --batch --dry-run --log logs/sample_eve.json
 
-# Real-time monitoring mode:
+# Real-time IPS monitoring daemon:
 python3 response_engine/auto_responder.py --log logs/eve.json
-
-# Live IPS mode with real firewall blocking (requires root privileges):
-sudo python3 response_engine/auto_responder.py --log logs/eve.json
 ```
 
-### 2. Simulating Attack Traffic
-Generate realistic attack traffic and test detection rules:
-
+### 2. Raw Terminal Operator Console
+Dedicated ANSI terminal monitor for security analysts:
 ```bash
-# Run all simulated attacks (Port scans, ICMP flood, SSH bursts, Web attacks):
-python3 simulator/attack_simulation.py --attack all
+# Stream events with full MITRE taxonomy:
+python3 operator/nids_console.py --log logs/sample_eve.json
 
-# Simulate specific attack scenarios:
-python3 simulator/attack_simulation.py --attack scan
-python3 simulator/attack_simulation.py --attack pingflood
-python3 simulator/attack_simulation.py --attack ssh
-python3 simulator/attack_simulation.py --attack web
+# Stream events with live Hex/ASCII packet disassembly:
+python3 operator/nids_console.py --log logs/sample_eve.json --forensics
+
+# View active stateful jail table with remaining TTL countdowns:
+python3 operator/nids_console.py --jail
 ```
 
-### 3. Launching the SOC Security Dashboard
-Start the real-time Streamlit visualization interface:
+### 3. Attack Traffic Generator
+Simulates attack scenarios to test detection rules and IPS defense:
+```bash
+# Dispatch all test vectors (Port scans, Ping flood, SSH burst, Web exploits):
+python3 simulator/attack_simulation.py --attack all
+```
 
+### 4. Interactive SOC Dashboard
+Launches the browser-based security monitor:
 ```bash
 streamlit run dashboard/app.py
 ```
-Open your browser at `http://localhost:8501` to view live telemetry, graphs, and the firewall mitigation table.
-
-### 4. Running with Live Suricata Daemon
-To run Suricata on a live interface using the custom configuration:
-
-```bash
-sudo suricata -c config/suricata.yaml -i eth0 -l logs/
-```
+Access at `http://localhost:8501` to view metrics, MITRE tactic breakdowns, live packet forensics, and active quarantine timers.
 
 ---
 
 ## Demonstration & Submission Guide
 
-To fulfill the CodeAlpha internship submission criteria:
-
-1. **GitHub Repository**: Ensure the repository is named `CodeAlpha_NetworkIntrusionDetectionSystem`.
-2. **Video Recording (2-3 Minutes)**:
-   - **Introduction**: Introduce yourself, the CodeAlpha Cybersecurity Internship, and Task 4 (Network Intrusion Detection System).
-   - **Custom Rules**: Briefly show [`rules/local.rules`](rules/local.rules) and explain the signatures (ICMP flood, Nmap scans, SQLi).
-   - **Threat Simulation & Responder**: Run `attack_simulation.py` and show `auto_responder.py` detecting threats and executing IP drops.
-   - **SOC Dashboard**: Showcase `dashboard/app.py` in the browser, highlighting metrics, charts, and the active ban table.
-3. **LinkedIn Post**:
-   - Tag `@CodeAlpha`.
-   - Include a concise explanation, screenshots/video clip, and your GitHub repository link.
-4. **Form Submission**: Submit the GitHub repository and LinkedIn post links through the official CodeAlpha submission form.
+For your **CodeAlpha Internship Submission**:
+1. **GitHub Repository**: [CodeAlpha_NetworkIntrusionDetectionSystem](https://github.com/rushdv/CodeAlpha_NetworkIntrusionDetectionSystem).
+2. **Video Presentation (2-3 Minutes)**:
+   - Highlight the **Stateful Progressive Jail Engine** (TTL Reaper and Subnet Aggregation).
+   - Show the **Raw Terminal Operator Console** (`operator/nids_console.py --forensics`).
+   - Demonstrate the **Deep Packet Hex/ASCII Disassembly & Shannon Entropy** on the Streamlit dashboard.
+   - Run `simulator/attack_simulation.py` live to show instant detection and jail enforcement.
+3. **LinkedIn Post**: Tag `@CodeAlpha`, outline the architectural innovations, and share your repository link.
 
 ---
 
-## License & Disclaimer
+## License
 
-This project is developed for educational and cybersecurity research purposes under the **CodeAlpha Internship Program**. Unauthorized scanning or attack simulation against networks without explicit authorization is strictly prohibited.
+Developed for educational and security engineering research under the **CodeAlpha Cybersecurity Internship Program**.
