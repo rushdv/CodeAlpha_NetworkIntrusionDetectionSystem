@@ -3,8 +3,11 @@
 Enterprise SOC Telemetry & Intrusion Monitoring Dashboard
 Part of CodeAlpha Network Intrusion Detection System (Task 4)
 
-Provides real-time event analytics, attack vector distribution, threat intelligence,
-and automated firewall mitigation auditing.
+Features:
+- Real-time EVE-JSON alert stream processing
+- MITRE ATT&CK Framework taxonomy alignment
+- Deep Packet Forensics (Hex/ASCII payload disassembly & Shannon entropy)
+- Active Stateful Jail & Quarantine countdown monitoring
 """
 
 import os
@@ -19,9 +22,14 @@ import plotly.graph_objects as go
 
 # File path resolutions
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, BASE_DIR)
+
+from forensics.packet_inspector import enrich_alert_with_forensics
+
 LIVE_LOG_PATH = os.path.join(BASE_DIR, "logs", "eve.json")
 SAMPLE_LOG_PATH = os.path.join(BASE_DIR, "logs", "sample_eve.json")
 AUDIT_LOG_PATH = os.path.join(BASE_DIR, "logs", "blocked_ips.log")
+JAIL_STATE_PATH = os.path.join(BASE_DIR, "logs", "jail_state.json")
 
 # Application Configuration
 st.set_page_config(
@@ -31,10 +39,8 @@ st.set_page_config(
 )
 
 
-
-
 def parse_eve_logs(log_path: str) -> pd.DataFrame:
-    """Parses Suricata EVE-JSON events into a normalized Pandas DataFrame."""
+    """Parses Suricata EVE-JSON events and enriches with forensics metadata."""
     if not os.path.exists(log_path):
         return pd.DataFrame()
 
@@ -48,18 +54,26 @@ def parse_eve_logs(log_path: str) -> pd.DataFrame:
                 try:
                     event = json.loads(line)
                     if event.get("event_type") == "alert":
-                        alert_data = event.get("alert", {})
+                        enriched = enrich_alert_with_forensics(event)
+                        alert_data = enriched.get("alert", {})
+                        forensics = enriched.get("forensics", {})
+
                         records.append({
-                            "timestamp": event.get("timestamp"),
-                            "src_ip": event.get("src_ip", "N/A"),
-                            "src_port": event.get("src_port", 0),
-                            "dest_ip": event.get("dest_ip", "N/A"),
-                            "dest_port": event.get("dest_port", 0),
-                            "proto": event.get("proto", "UNKNOWN").upper(),
+                            "timestamp": enriched.get("timestamp"),
+                            "src_ip": enriched.get("src_ip", "N/A"),
+                            "src_port": enriched.get("src_port", 0),
+                            "dest_ip": enriched.get("dest_ip", "N/A"),
+                            "dest_port": enriched.get("dest_port", 0),
+                            "proto": enriched.get("proto", "UNKNOWN").upper(),
                             "signature": alert_data.get("signature", "Unspecified Signature"),
                             "sid": alert_data.get("signature_id", 0),
                             "category": alert_data.get("category", "Uncategorized"),
-                            "severity": alert_data.get("severity", 3)
+                            "severity": alert_data.get("severity", 3),
+                            "mitre_technique": f"{forensics.get('mitre_technique_id')}: {forensics.get('mitre_technique')}",
+                            "mitre_tactic": forensics.get("mitre_tactic", "N/A"),
+                            "entropy": forensics.get("shannon_entropy", 0.0),
+                            "payload_bytes": forensics.get("payload_length_bytes", 0),
+                            "hex_dump": forensics.get("hex_dump", "")
                         })
                 except json.JSONDecodeError:
                     continue
@@ -74,33 +88,57 @@ def parse_eve_logs(log_path: str) -> pd.DataFrame:
     return df
 
 
-def parse_audit_records() -> pd.DataFrame:
-    """Extracts mitigation audit records from blocked_ips.log."""
-    if not os.path.exists(AUDIT_LOG_PATH):
-        return pd.DataFrame()
+def parse_jail_state() -> pd.DataFrame:
+    """Extracts live stateful jail and quarantine records."""
+    if os.path.exists(JAIL_STATE_PATH):
+        try:
+            with open(JAIL_STATE_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                rows = []
+                for r in data:
+                    if r.get("active", False):
+                        rem = r.get("remaining_seconds", 0)
+                        rem_str = "Permanent" if rem == -1 else f"{rem}s"
+                        rows.append({
+                            "Target Host / Subnet": r.get("target"),
+                            "Strikes": r.get("strikes"),
+                            "Quarantine Tier": r.get("tier"),
+                            "Remaining TTL": rem_str,
+                            "Enforced At": r.get("banned_at"),
+                            "Reason": r.get("reason"),
+                            "Is Subnet": "Yes (/24 Range)" if r.get("is_subnet") else "No (Single IP)"
+                        })
+                return pd.DataFrame(rows)
+        except Exception:
+            pass
 
-    entries = []
-    try:
-        with open(AUDIT_LOG_PATH, "r", encoding="utf-8") as f:
-            for line in f:
-                parts = line.strip().split(" | ")
-                data = {}
-                for part in parts:
-                    if "=" in part:
-                        k, v = part.split("=", 1)
-                        data[k.lower()] = v
-                if data.get("action") == "BLOCK":
-                    entries.append({
-                        "Timestamp": data.get("timestamp", "N/A"),
-                        "Target Host IP": data.get("ip", "N/A"),
-                        "Severity": data.get("severity", "N/A"),
-                        "Trigger Reason": data.get("reason", "N/A"),
-                        "Firewall Action": "DROPPED",
-                        "Simulation Mode": data.get("dry_run", "False")
-                    })
-    except Exception:
-        pass
-    return pd.DataFrame(entries)
+    # Fallback to blocked_ips.log audit file if state JSON is not present
+    if os.path.exists(AUDIT_LOG_PATH):
+        entries = []
+        try:
+            with open(AUDIT_LOG_PATH, "r", encoding="utf-8") as f:
+                for line in f:
+                    parts = line.strip().split(" | ")
+                    data = {}
+                    for part in parts:
+                        if "=" in part:
+                            k, v = part.split("=", 1)
+                            data[k.lower()] = v
+                    if "BLOCK" in data.get("action", ""):
+                        entries.append({
+                            "Target Host / Subnet": data.get("target", data.get("ip", "N/A")),
+                            "Strikes": data.get("strikes", "1"),
+                            "Quarantine Tier": f"Tier {data.get('tier', '1')}",
+                            "Remaining TTL": f"{data.get('ttl', '300')}s",
+                            "Enforced At": data.get("timestamp", "N/A"),
+                            "Reason": data.get("reason", "N/A"),
+                            "Is Subnet": "Yes (/24)" if "SUBNET" in data.get("action", "") else "No"
+                        })
+        except Exception:
+            pass
+        return pd.DataFrame(entries)
+
+    return pd.DataFrame()
 
 
 def render_sidebar():
@@ -142,8 +180,9 @@ def render_sidebar():
     st.sidebar.markdown("### Pipeline Metadata")
     st.sidebar.markdown("""
     - **Engine:** Suricata 7.x
-    - **Rule Standard:** Snort / Suricata
-    - **IPS Subsystem:** Python iptables daemon
+    - **Taxonomy:** MITRE ATT&CK v14
+    - **IPS Subsystem:** Stateful Progressive Jail
+    - **Forensics:** Shannon Entropy & Hex Dumper
     - **Log Format:** EVE-JSON (RFC-8259)
     """)
 
@@ -159,13 +198,13 @@ def main():
 
     # Ingest Data
     df_events = parse_eve_logs(active_log_path)
-    df_mitigations = parse_audit_records()
+    df_jail = parse_jail_state()
 
     # Metric KPI Row
     total_events = len(df_events) if not df_events.empty else 0
     critical_events = len(df_events[df_events["severity"] == 1]) if not df_events.empty else 0
     unique_sources = df_events["src_ip"].nunique() if not df_events.empty else 0
-    active_bans = len(df_mitigations) if not df_mitigations.empty else 0
+    active_bans = len(df_jail) if not df_jail.empty else 0
 
     c1, c2, c3, c4 = st.columns(4)
     with c1:
@@ -179,7 +218,7 @@ def main():
             st.metric("Distinct Attacker Hosts", f"{unique_sources:,}")
     with c4:
         with st.container(border=True):
-            st.metric("Active Firewall Mitigations", f"{active_bans:,}", delta=f"{active_bans} Enforced" if active_bans > 0 else None)
+            st.metric("Active Jail Mitigations", f"{active_bans:,}", delta=f"{active_bans} Quarantined" if active_bans > 0 else None)
 
     st.markdown("---")
 
@@ -187,7 +226,7 @@ def main():
         st.info("No alert events recorded in the current log stream. Trigger simulation from the sidebar to populate live telemetry.")
         return
 
-    # Visualization Row 1
+    # Visualization Row 1: Severity & MITRE ATT&CK Breakdown
     chart_col1, chart_col2 = st.columns([1, 1])
 
     with chart_col1:
@@ -223,31 +262,31 @@ def main():
         st.plotly_chart(fig_sev, use_container_width=True)
 
     with chart_col2:
-        st.subheader("Top Detected Attack Signatures")
-        sig_counts = df_events["signature"].value_counts().head(6).reset_index()
-        sig_counts.columns = ["Signature", "Occurrences"]
+        st.subheader("MITRE ATT&CK Tactics Alignment")
+        mitre_counts = df_events["mitre_tactic"].value_counts().reset_index()
+        mitre_counts.columns = ["Tactic", "Count"]
 
-        fig_sig = px.bar(
-            sig_counts,
-            x="Occurrences",
-            y="Signature",
+        fig_mitre = px.bar(
+            mitre_counts,
+            x="Count",
+            y="Tactic",
             orientation="h",
-            color="Occurrences",
+            color="Count",
             color_continuous_scale=["#1e3a8a", "#3b82f6", "#ef4444"]
         )
-        fig_sig.update_layout(
+        fig_mitre.update_layout(
             template="plotly_dark",
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
             yaxis=dict(autorange="reversed", title=""),
-            xaxis=dict(title="Event Count"),
+            xaxis=dict(title="Detections"),
             coloraxis_showscale=False,
             margin=dict(t=10, b=10, l=10, r=10),
             height=280
         )
-        st.plotly_chart(fig_sig, use_container_width=True)
+        st.plotly_chart(fig_mitre, use_container_width=True)
 
-    # Visualization Row 2
+    # Visualization Row 2: Top Attacker IPs & Protocol Traffic
     chart_col3, chart_col4 = st.columns([1, 1])
 
     with chart_col3:
@@ -319,7 +358,7 @@ def main():
             default=available_protos
         )
     with filter_c3:
-        search_term = st.text_input("Search (IP, Port, or Signature Keyword):", placeholder="e.g. 192.168, SSH, SQL")
+        search_term = st.text_input("Search (IP, Port, or Signature Keyword):", placeholder="e.g. 192.168, SSH, SQL, T1190")
 
     # Apply filters
     filtered_events = df_events[
@@ -332,31 +371,57 @@ def main():
             filtered_events["src_ip"].str.contains(search_term, case=False, na=False) |
             filtered_events["signature"].str.contains(search_term, case=False, na=False) |
             filtered_events["dest_ip"].str.contains(search_term, case=False, na=False) |
-            filtered_events["category"].str.contains(search_term, case=False, na=False)
+            filtered_events["mitre_technique"].str.contains(search_term, case=False, na=False)
         )
         filtered_events = filtered_events[query_mask]
 
-    cols_order = ["timestamp", "src_ip", "src_port", "dest_ip", "dest_port", "proto", "severity", "signature", "category"]
+    cols_order = [
+        "timestamp", "src_ip", "src_port", "dest_ip", "dest_port",
+        "proto", "severity", "signature", "mitre_technique", "entropy"
+    ]
     st.dataframe(
         filtered_events[cols_order],
         use_container_width=True,
         hide_index=True,
-        height=320
+        height=300
     )
 
-    # Firewall Mitigation Audit Section
+    # Deep Packet Forensics Inspection Section
     st.markdown("---")
-    st.subheader("Automated Firewall Mitigations (iptables / IPS Subsystem)")
+    st.subheader("Deep Packet Forensics Inspector (Hex / ASCII Disassembly)")
 
-    if not df_mitigations.empty:
+    if not filtered_events.empty:
+        event_options = [
+            f"[{row['timestamp']}] {row['src_ip']} -> {row['signature'][:40]} (SID: {row['sid']})"
+            for _, row in filtered_events.iterrows()
+        ]
+        selected_event_idx = st.selectbox("Select Security Event for Packet Payload Disassembly:", range(len(event_options)), format_func=lambda x: event_options[x])
+
+        selected_record = filtered_events.iloc[selected_event_idx]
+
+        f_col1, f_col2, f_col3 = st.columns(3)
+        with f_col1:
+            st.write(f"**MITRE Technique:** `{selected_record['mitre_technique']}`")
+        with f_col2:
+            st.write(f"**Payload Size:** `{selected_record['payload_bytes']} bytes`")
+        with f_col3:
+            st.write(f"**Shannon Entropy:** `{selected_record['entropy']} bits/byte`")
+
+        st.code(selected_record["hex_dump"], language="text")
+
+    # Stateful Jail & Quarantine Table
+    st.markdown("---")
+    st.subheader("Active Stateful Jail & Quarantine Table (Fail2ban IPS Engine)")
+
+    if not df_jail.empty:
         st.dataframe(
-            df_mitigations,
+            df_jail,
             use_container_width=True,
             hide_index=True,
-            height=220
+            height=200
         )
     else:
-        st.info("No active firewall blocks recorded in the audit log. The AutoResponder daemon will populate this table upon threat mitigation.")
+        st.info("No active firewall quarantines enforced. Run `python3 response_engine/auto_responder.py --batch` to trigger stateful mitigation.")
 
 
 if __name__ == "__main__":
