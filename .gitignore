@@ -1,0 +1,21 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+
+# Suricata & NIDS dynamic execution artifacts
+logs/eve.json
+logs/fast.log
+logs/blocked_ips.log
+logs/suricata.log
+
+# Keep sample event log for demonstration
+!logs/sample_eve.json
+
+# Streamlit config / cache
+.streamlit/
