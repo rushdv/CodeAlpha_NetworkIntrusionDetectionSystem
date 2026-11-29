@@ -17,5 +17,8 @@ logs/suricata.log
 # Keep sample event log for demonstration
 !logs/sample_eve.json
 
-# Streamlit config / cache
-.streamlit/
+# Streamlit runtime secrets / cache
+.streamlit/secrets.toml
+
+# Internal agent data
+.agents/

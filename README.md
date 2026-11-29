@@ -11,24 +11,24 @@ An enterprise-grade **Network Intrusion Detection System (NIDS)** and **Intrusio
 
 ---
 
-## 📑 Table of Contents
-- [Project Overview](#-project-overview)
-- [System Architecture](#-system-architecture)
-- [Core Features](#-core-features)
-- [Repository Structure](#-repository-structure)
-- [Detection Rules Catalog](#-detection-rules-catalog)
-- [Installation & Prerequisites](#-installation--prerequisites)
-- [Execution & Usage Guide](#-execution--usage-guide)
+## Table of Contents
+- [Project Overview](#project-overview)
+- [System Architecture](#system-architecture)
+- [Core Features](#core-features)
+- [Repository Structure](#repository-structure)
+- [Detection Rules Catalog](#detection-rules-catalog)
+- [Installation & Prerequisites](#installation--prerequisites)
+- [Execution & Usage Guide](#execution--usage-guide)
   - [1. Running the Automated Threat Responder](#1-running-the-automated-threat-responder)
   - [2. Simulating Attack Traffic](#2-simulating-attack-traffic)
   - [3. Launching the SOC Security Dashboard](#3-launching-the-soc-security-dashboard)
   - [4. Running with Live Suricata Daemon](#4-running-with-live-suricata-daemon)
-- [Demonstration & LinkedIn Submission Guide](#-demonstration--linkedin-submission-guide)
-- [License & Disclaimer](#-license--disclaimer)
+- [Demonstration & Submission Guide](#demonstration--submission-guide)
+- [License & Disclaimer](#license--disclaimer)
 
 ---
 
-## 🎯 Project Overview
+## Project Overview
 
 Modern enterprise networks face continuous automated reconnaissance, denial-of-service floods, credential stuffing, and web application exploit attempts. A passive detector is often not enough; security operations require real-time detection coupled with automated mitigation.
 
@@ -41,7 +41,7 @@ This project delivers:
 
 ---
 
-## 🏗️ System Architecture
+## System Architecture
 
 ```mermaid
 flowchart TD
@@ -88,7 +88,7 @@ flowchart TD
 
 ---
 
-## ✨ Core Features
+## Core Features
 
 * **Custom Suricata Ruleset (`local.rules`)**:
   - Covers multi-layer threats from Layer 3/4 network scans to Layer 7 application exploits.
@@ -108,7 +108,7 @@ flowchart TD
 
 ---
 
-## 📂 Repository Structure
+## Repository Structure
 
 ```plaintext
 CodeAlpha_NetworkIntrusionDetectionSystem/
@@ -132,7 +132,7 @@ CodeAlpha_NetworkIntrusionDetectionSystem/
 
 ---
 
-## 🔍 Detection Rules Catalog
+## Detection Rules Catalog
 
 The custom rules located in [`rules/local.rules`](rules/local.rules) include:
 
@@ -153,7 +153,7 @@ The custom rules located in [`rules/local.rules`](rules/local.rules) include:
 
 ---
 
-## 📦 Installation & Prerequisites
+## Installation & Prerequisites
 
 ### 1. Operating System
 - Linux (Fedora, Ubuntu, Debian, Arch, or CentOS/RHEL).
@@ -177,7 +177,7 @@ pip install -r requirements.txt
 
 ---
 
-## 🚀 Execution & Usage Guide
+## Execution & Usage Guide
 
 ### 1. Running the Automated Threat Responder
 The response engine monitors detection telemetry and mitigates malicious hosts:
@@ -224,7 +224,7 @@ sudo suricata -c config/suricata.yaml -i eth0 -l logs/
 
 ---
 
-## 📹 Demonstration & LinkedIn Submission Guide
+## Demonstration & Submission Guide
 
 To fulfill the CodeAlpha internship submission criteria:
 
@@ -241,6 +241,6 @@ To fulfill the CodeAlpha internship submission criteria:
 
 ---
 
-## ⚖️ License & Disclaimer
+## License & Disclaimer
 
 This project is developed for educational and cybersecurity research purposes under the **CodeAlpha Internship Program**. Unauthorized scanning or attack simulation against networks without explicit authorization is strictly prohibited.
