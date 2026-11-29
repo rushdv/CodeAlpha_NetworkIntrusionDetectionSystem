@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """
-Enterprise SOC Command Station & Intrusion Telemetry Console
-Part of CodeAlpha Network Intrusion Detection System (Task 4)
+Enterprise Network Intrusion Detection & Prevention Console
+Part of CodeAlpha Cybersecurity Internship (Task 4)
 
-Modules:
-- Live Threat Telemetry & Event Analytics
-- Wireshark-Grade Deep Packet Forensics (Hex/ASCII Disassembly & Shannon Entropy)
-- Stateful Progressive Jail & Active Quarantine Controller
-- MITRE ATT&CK Matrix Navigator
-- Detection Ruleset Catalog & Syntax Inspector
+Industrial High-Density SOC Interface:
+- Multi-Panel Telemetry Grid
+- Deep Packet Byte-Level Forensics (Wireshark-Grade Hex/ASCII Disassembly)
+- Shannon Entropy Randomness Calculator
+- Stateful Progressive Jail & TTL Lease Controller
+- MITRE ATT&CK Enterprise Taxonomy Alignment
+- Suricata Rule Engine Syntax Inspector
 """
 
 import os
@@ -35,52 +36,99 @@ AUDIT_LOG_PATH = os.path.join(BASE_DIR, "logs", "blocked_ips.log")
 JAIL_STATE_PATH = os.path.join(BASE_DIR, "logs", "jail_state.json")
 RULES_PATH = os.path.join(BASE_DIR, "rules", "local.rules")
 
-# Application Configuration
+# Streamlit Page Configuration
 st.set_page_config(
-    page_title="SOC Command Station | NIDS & IPS",
+    page_title="Network Intrusion Detection System | SOC Console",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# Custom High-Density Styling
+# Raw Industrial SOC CSS Styling (No AI-sloppy gradients or pulsing dots)
 st.markdown("""
 <style>
-    /* High-density typography and clean container styling */
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap');
+
+    html, body, [class*="css"] {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    
+    code, pre, .mono-text {
+        font-family: 'JetBrains Mono', monospace !important;
+    }
+
     header[data-testid="stHeader"] {
         background-color: transparent;
     }
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 8px;
-    }
-    .stTabs [data-baseweb="tab"] {
-        padding: 8px 18px;
+
+    /* Industrial Top Status Bar */
+    .soc-header-bar {
+        background-color: #0d1117;
+        border: 1px solid #30363d;
         border-radius: 6px;
-        font-weight: 500;
-        font-size: 0.9rem;
-        background-color: #111827;
-        border: 1px solid #1f2937;
+        padding: 10px 16px;
+        margin-bottom: 18px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
     }
-    .stTabs [aria-selected="true"] {
-        background-color: #1e3a8a !important;
-        border-color: #3b82f6 !important;
-        color: #ffffff !important;
-    }
-    .sys-pill {
-        display: inline-block;
-        padding: 3px 8px;
-        border-radius: 4px;
+
+    .soc-tag {
+        font-family: 'JetBrains Mono', monospace;
         font-size: 0.75rem;
-        font-weight: 600;
-        letter-spacing: 0.04em;
-        background-color: #1e293b;
-        color: #94a3b8;
-        border: 1px solid #334155;
+        font-weight: 500;
+        padding: 3px 8px;
+        border-radius: 3px;
+        background-color: #161b22;
+        color: #8b949e;
+        border: 1px solid #30363d;
+        display: inline-block;
         margin-right: 6px;
     }
-    .sys-pill-active {
-        background-color: rgba(34, 197, 94, 0.15);
-        color: #4ade80;
-        border: 1px solid rgba(34, 197, 94, 0.3);
+
+    .soc-tag-ok {
+        background-color: #0d281e;
+        color: #3fb950;
+        border: 1px solid #238636;
+    }
+
+    .soc-tag-crit {
+        background-color: #3d1116;
+        color: #f85149;
+        border: 1px solid #da3633;
+    }
+
+    /* Section Subheaders */
+    .section-title {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.85rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #58a6ff;
+        border-left: 3px solid #1f6feb;
+        padding-left: 10px;
+        margin-top: 24px;
+        margin-bottom: 12px;
+    }
+
+    /* Raw Forensics Terminal Container */
+    .forensic-terminal {
+        background-color: #090d16;
+        border: 1px solid #30363d;
+        border-radius: 6px;
+        padding: 14px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.82rem;
+        color: #c9d1d9;
+        overflow-x: auto;
+    }
+
+    /* Table styling tweaks */
+    div[data-testid="stDataFrame"] {
+        border: 1px solid #30363d;
+        border-radius: 6px;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -223,22 +271,24 @@ def parse_rules_file() -> pd.DataFrame:
 
 
 def render_sidebar():
-    """Renders comprehensive sidebar navigation and interactive controls."""
-    st.sidebar.markdown("### SOC Command Center")
+    """Renders industrial sidebar navigation and interactive controls."""
+    st.sidebar.markdown("### Telemetry Controls")
     st.sidebar.caption("CodeAlpha Cybersecurity Internship — Task 4")
     st.sidebar.markdown("---")
 
-    st.sidebar.markdown("### Telemetry Ingestion Feed")
-    feed_options = ["Live Stream (logs/eve.json)", "Baseline Simulation (logs/sample_eve.json)"]
+    st.sidebar.markdown("#### Active Data Stream")
+    feed_options = ["Live Log (logs/eve.json)", "Baseline Dataset (logs/sample_eve.json)"]
     default_idx = 0 if os.path.exists(LIVE_LOG_PATH) else 1
 
-    selected_feed = st.sidebar.selectbox("Active Telemetry Source:", feed_options, index=default_idx)
-    active_path = LIVE_LOG_PATH if "Live Stream" in selected_feed else SAMPLE_LOG_PATH
+    selected_feed = st.sidebar.selectbox("Feed Ingestion:", feed_options, index=default_idx, label_visibility="collapsed")
+    active_path = LIVE_LOG_PATH if "Live Log" in selected_feed else SAMPLE_LOG_PATH
 
     st.sidebar.markdown("---")
-    st.sidebar.markdown("### Threat Generator & Simulator")
+    st.sidebar.markdown("#### Attack Vector Dispatcher")
+    st.sidebar.caption("Execute targeted probes to evaluate detection rules and IPS quarantine response.")
+
     attack_vector = st.sidebar.selectbox(
-        "Simulate Specific Attack Vector:",
+        "Attack Scenario:",
         [
             "all (Full Multi-Vector Attack Suite)",
             "scan (Nmap TCP SYN Port Scan - T1046)",
@@ -246,14 +296,15 @@ def render_sidebar():
             "pingflood (ICMP Flood & Ping of Death - T1498)",
             "ssh (SSH Brute Force Connection Burst - T1110)",
             "web (SQLi & XSS Web Application Exploits - T1190)"
-        ]
+        ],
+        label_visibility="collapsed"
     )
 
     vector_code = attack_vector.split()[0]
 
     sim_c1, sim_c2 = st.sidebar.columns(2)
     with sim_c1:
-        if st.button("Dispatch Attack", type="primary"):
+        if st.button("Dispatch Vector", type="primary"):
             sim_script = os.path.join(BASE_DIR, "simulator", "attack_simulation.py")
             try:
                 subprocess.run([sys.executable, sim_script, "--attack", vector_code], check=True)
@@ -267,14 +318,15 @@ def render_sidebar():
             st.rerun()
 
     st.sidebar.markdown("---")
-    st.sidebar.markdown("### Subsystem Architecture")
+    st.sidebar.markdown("#### System Specifications")
     st.sidebar.markdown(
         """
         - **NIDS Engine:** Suricata 7.x
-        - **IPS Layer:** Stateful Jail (`jail_manager.py`)
+        - **IPS Subsystem:** Stateful Jail (`jail_manager.py`)
         - **Taxonomy:** MITRE ATT&CK v14.1
         - **Forensics:** Hex Disassembly & Shannon Entropy
-        - **Host Defense:** iptables / Netfilter
+        - **Packet Dissector:** Canonical 16-Byte Offset
+        - **Mitigation Hook:** Linux Netfilter / iptables
         """
     )
 
@@ -284,18 +336,25 @@ def render_sidebar():
 def main():
     active_log_path = render_sidebar()
 
-    # System Status Ribbon
-    st.markdown("""
-    <div style="margin-bottom: 12px;">
-        <span class="sys-pill sys-pill-active">● SURICATA SENSORS: ONLINE</span>
-        <span class="sys-pill sys-pill-active">● IPS JAIL ENGINE: ARMED</span>
-        <span class="sys-pill">TELEMETRY: EVE-JSON (RFC-8259)</span>
-        <span class="sys-pill">TAXONOMY: MITRE ATT&CK v14</span>
+    # Raw Industrial Status Ribbon
+    st.markdown(f"""
+    <div class="soc-header-bar">
+        <div>
+            <span style="font-family: 'JetBrains Mono', monospace; font-weight: 700; color: #f0f6fc; font-size: 1.05rem;">
+                NETWORK INTRUSION DETECTION & PREVENTION SYSTEM
+            </span>
+            <span style="color: #8b949e; font-size: 0.8rem; margin-left: 10px;">
+                | CONSOLE FEED: <code>{os.path.relpath(active_log_path, BASE_DIR)}</code>
+            </span>
+        </div>
+        <div>
+            <span class="soc-tag soc-tag-ok">SURICATA: ARMED</span>
+            <span class="soc-tag soc-tag-ok">IPS JAIL: ACTIVE</span>
+            <span class="soc-tag">EVE-JSON RFC-8259</span>
+            <span class="soc-tag">MITRE ATT&CK v14</span>
+        </div>
     </div>
     """, unsafe_allow_html=True)
-
-    st.title("Network Intrusion Detection & Prevention System")
-    st.caption(f"Enterprise Security Operations Console | Active Feed: `{os.path.relpath(active_log_path, BASE_DIR)}`")
 
     # Ingest Telemetry Data
     df_events = parse_eve_logs(active_log_path)
@@ -303,290 +362,253 @@ def main():
     df_rules = parse_rules_file()
     mitre_db = load_mitre_mapping()
 
-    # Top KPI Metrics Row
+    # Top KPI Metrics Row (High Density Monospace)
     total_events = len(df_events) if not df_events.empty else 0
     critical_events = len(df_events[df_events["severity"] == 1]) if not df_events.empty else 0
     unique_sources = df_events["src_ip"].nunique() if not df_events.empty else 0
     active_bans = len(df_jail) if not df_jail.empty else 0
     avg_entropy = round(df_events["entropy"].mean(), 2) if not df_events.empty else 0.0
 
-    kpi1, kpi2, kpi3, kpi4, kpi5 = st.columns(5)
-    with kpi1:
+    k1, k2, k3, k4, k5 = st.columns(5)
+    with k1:
         with st.container(border=True):
-            st.metric("Total Events Logged", f"{total_events:,}")
-    with kpi2:
+            st.caption("TOTAL EVENTS LOGGED")
+            st.markdown(f"<h2 style='font-family: \"JetBrains Mono\", monospace; margin: 0; color: #f0f6fc;'>{total_events:,}</h2>", unsafe_allow_html=True)
+    with k2:
         with st.container(border=True):
-            st.metric("Critical Threats (Severity 1)", f"{critical_events:,}", delta=f"{critical_events} Priority" if critical_events > 0 else None, delta_color="inverse")
-    with kpi3:
+            st.caption("CRITICAL THREATS (SEV 1)")
+            st.markdown(f"<h2 style='font-family: \"JetBrains Mono\", monospace; margin: 0; color: #f85149;'>{critical_events:,}</h2>", unsafe_allow_html=True)
+    with k3:
         with st.container(border=True):
-            st.metric("Distinct Attacker Hosts", f"{unique_sources:,}")
-    with kpi4:
+            st.caption("DISTINCT ATTACKER HOSTS")
+            st.markdown(f"<h2 style='font-family: \"JetBrains Mono\", monospace; margin: 0; color: #e3b341;'>{unique_sources:,}</h2>", unsafe_allow_html=True)
+    with k4:
         with st.container(border=True):
-            st.metric("Active Jail Mitigations", f"{active_bans:,}", delta=f"{active_bans} Quarantined" if active_bans > 0 else None)
-    with kpi5:
+            st.caption("ACTIVE JAIL QUARANTINES")
+            st.markdown(f"<h2 style='font-family: \"JetBrains Mono\", monospace; margin: 0; color: #58a6ff;'>{active_bans:,}</h2>", unsafe_allow_html=True)
+    with k5:
         with st.container(border=True):
-            st.metric("Mean Payload Entropy", f"{avg_entropy} bits/B", delta="High Anomaly" if avg_entropy > 6.0 else "Normal", delta_color="inverse" if avg_entropy > 6.0 else "normal")
-
-    st.markdown("---")
-
-    # Primary Multi-Module Tab Navigation
-    tab1, tab2, tab3, tab4, tab5 = st.tabs([
-        "Threat Analytics & Live Log",
-        "Deep Packet Forensics & Hex Disassembly",
-        "Stateful Jail & Quarantine Controller",
-        "MITRE ATT&CK Matrix Navigator",
-        "Suricata Ruleset Catalog"
-    ])
+            st.caption("MEAN PAYLOAD ENTROPY")
+            ent_color = "#f85149" if avg_entropy >= 6.0 else "#3fb950"
+            st.markdown(f"<h2 style='font-family: \"JetBrains Mono\", monospace; margin: 0; color: {ent_color};'>{avg_entropy} <span style='font-size:0.8rem; color:#8b949e;'>bits/B</span></h2>", unsafe_allow_html=True)
 
     # -------------------------------------------------------------------------
-    # TAB 1: THREAT ANALYTICS & LIVE LOG
+    # SECTION 1: REAL-TIME THREAT TELEMETRY & ATTACK VECTORS
     # -------------------------------------------------------------------------
-    with tab1:
-        if df_events.empty:
-            st.info("No alert events recorded. Trigger attack simulation from the sidebar to populate telemetry.")
+    st.markdown('<div class="section-title">// 01. REAL-TIME THREAT TELEMETRY & INCIDENT STREAM</div>', unsafe_allow_html=True)
+
+    if df_events.empty:
+        st.info("No alert events recorded. Trigger attack simulation from the sidebar to populate telemetry.")
+    else:
+        # Visual Analytics Grid
+        g1, g2, g3 = st.columns([1, 1.2, 1])
+        with g1:
+            st.caption("SEVERITY DISTRIBUTION")
+            sev_labels = {1: "Severity 1 (Critical)", 2: "Severity 2 (Medium)", 3: "Severity 3 (Low)"}
+            df_events["severity_name"] = df_events["severity"].map(sev_labels)
+            sev_counts = df_events["severity_name"].value_counts().reset_index()
+            sev_counts.columns = ["Level", "Count"]
+
+            fig_sev = px.pie(
+                sev_counts,
+                names="Level",
+                values="Count",
+                hole=0.6,
+                color="Level",
+                color_discrete_map={
+                    "Severity 1 (Critical)": "#f85149",
+                    "Severity 2 (Medium)": "#e3b341",
+                    "Severity 3 (Low)": "#58a6ff"
+                }
+            )
+            fig_sev.update_layout(
+                template="plotly_dark",
+                paper_bgcolor="#0d1117",
+                plot_bgcolor="#0d1117",
+                margin=dict(t=15, b=15, l=15, r=15),
+                height=240,
+                legend=dict(orientation="h", yanchor="bottom", y=-0.3, xanchor="center", x=0.5, font=dict(family="JetBrains Mono", size=10))
+            )
+            st.plotly_chart(fig_sev, use_container_width=True)
+
+        with g2:
+            st.caption("TOP DETECTED ATTACK SIGNATURES")
+            sig_counts = df_events["signature"].value_counts().head(5).reset_index()
+            sig_counts.columns = ["Signature", "Count"]
+            fig_sig = px.bar(
+                sig_counts,
+                x="Count",
+                y="Signature",
+                orientation="h",
+                color="Count",
+                color_continuous_scale=["#1f6feb", "#f85149"]
+            )
+            fig_sig.update_layout(
+                template="plotly_dark",
+                paper_bgcolor="#0d1117",
+                plot_bgcolor="#0d1117",
+                yaxis=dict(autorange="reversed", title="", tickfont=dict(family="JetBrains Mono", size=10)),
+                xaxis=dict(title="", tickfont=dict(family="JetBrains Mono", size=10)),
+                coloraxis_showscale=False,
+                margin=dict(t=10, b=10, l=10, r=10),
+                height=240
+            )
+            st.plotly_chart(fig_sig, use_container_width=True)
+
+        with g3:
+            st.caption("PROTOCOL BREAKDOWN")
+            proto_counts = df_events["proto"].value_counts().reset_index()
+            proto_counts.columns = ["Proto", "Events"]
+            fig_proto = px.bar(
+                proto_counts,
+                x="Events",
+                y="Proto",
+                orientation="h",
+                color="Proto",
+                color_discrete_sequence=["#38bdf8", "#818cf8", "#f472b6"]
+            )
+            fig_proto.update_layout(
+                template="plotly_dark",
+                paper_bgcolor="#0d1117",
+                plot_bgcolor="#0d1117",
+                yaxis=dict(autorange="reversed", title="", tickfont=dict(family="JetBrains Mono", size=10)),
+                xaxis=dict(title="", tickfont=dict(family="JetBrains Mono", size=10)),
+                showlegend=False,
+                margin=dict(t=10, b=10, l=10, r=10),
+                height=240
+            )
+            st.plotly_chart(fig_proto, use_container_width=True)
+
+        # Telemetry Filter & Table
+        st.caption("SECURITY INCIDENT EXPLORER")
+        f1, f2, f3 = st.columns([1, 1, 2])
+        with f1:
+            sev_filter = st.multiselect("Severity Filter:", [1, 2, 3], default=[1, 2, 3], format_func=lambda x: sev_labels.get(x, str(x)))
+        with f2:
+            all_protos = list(df_events["proto"].unique())
+            proto_filter = st.multiselect("Protocol Filter:", all_protos, default=all_protos)
+        with f3:
+            search_query = st.text_input("Incident Keyword Search:", placeholder="Filter by IP, Port, Signature, or MITRE Technique ID...")
+
+        filtered = df_events[(df_events["severity"].isin(sev_filter)) & (df_events["proto"].isin(proto_filter))]
+        if search_query:
+            mask = (
+                filtered["src_ip"].str.contains(search_query, case=False, na=False) |
+                filtered["signature"].str.contains(search_query, case=False, na=False) |
+                filtered["dest_ip"].str.contains(search_query, case=False, na=False) |
+                filtered["mitre_technique"].str.contains(search_query, case=False, na=False)
+            )
+            filtered = filtered[mask]
+
+        cols_display = ["timestamp", "src_ip", "src_port", "dest_ip", "dest_port", "proto", "severity", "signature", "mitre_technique", "entropy"]
+        st.dataframe(filtered[cols_display], use_container_width=True, hide_index=True, height=280)
+
+    # -------------------------------------------------------------------------
+    # SECTION 2: MITRE ATT&CK ENTERPRISE TAXONOMY
+    # -------------------------------------------------------------------------
+    st.markdown('<div class="section-title">// 02. MITRE ATT&CK ENTERPRISE TAXONOMY ALIGNMENT</div>', unsafe_allow_html=True)
+    st.caption("Standardized categorization correlating custom Suricata detection signatures against adversary Tactics, Techniques, and Procedures (TTPs).")
+
+    mitre_rows = []
+    for sid, meta in mitre_db.items():
+        mitre_rows.append({
+            "SID": sid,
+            "Tactic": meta.get("tactic"),
+            "Tactic ID": meta.get("tactic_id"),
+            "Technique": meta.get("technique"),
+            "Technique ID": meta.get("technique_id"),
+            "CVSS Base Score": meta.get("severity_score"),
+            "Tactical Description": meta.get("description")
+        })
+
+    df_mitre = pd.DataFrame(mitre_rows)
+    st.dataframe(df_mitre, use_container_width=True, hide_index=True, height=260)
+
+    # -------------------------------------------------------------------------
+    # SECTION 3: DEEP PACKET FORENSICS & HEX DISASSEMBLY (WIRESHARK-GRADE)
+    # -------------------------------------------------------------------------
+    st.markdown('<div class="section-title">// 03. DEEP PACKET FORENSICS & HEX DISASSEMBLY</div>', unsafe_allow_html=True)
+    st.caption("Byte-level payload inspection, Shannon Entropy mathematical evaluation, and canonical 16-byte offset hex disassembly.")
+
+    if not df_events.empty:
+        event_options = [
+            f"[{row['timestamp'].split('.')[0]}] {row['src_ip']} -> {row['signature'][:50]} (SID: {row['sid']})"
+            for _, row in df_events.iterrows()
+        ]
+        sel_idx = st.selectbox("Select Security Event for Packet Disassembly:", range(len(event_options)), format_func=lambda x: event_options[x])
+        sel_event = df_events.iloc[sel_idx]
+
+        meta1, meta2, meta3, meta4 = st.columns(4)
+        with meta1:
+            with st.container(border=True):
+                st.caption("PACKET FLOW PATH")
+                st.markdown(f"<code style='color:#58a6ff;'>{sel_event['src_ip']}:{sel_event['src_port']} -> {sel_event['dest_ip']}:{sel_event['dest_port']}</code>", unsafe_allow_html=True)
+        with meta2:
+            with st.container(border=True):
+                st.caption("MITRE TECHNIQUE")
+                st.markdown(f"<code>{sel_event['mitre_technique']}</code>", unsafe_allow_html=True)
+        with meta3:
+            with st.container(border=True):
+                st.caption("PAYLOAD BUFFER LENGTH")
+                st.markdown(f"<code>{sel_event['payload_bytes']} bytes</code>", unsafe_allow_html=True)
+        with meta4:
+            with st.container(border=True):
+                st.caption("SHANNON ENTROPY (H)")
+                ent_val = sel_event['entropy']
+                ent_stat = "HIGH ANOMALY (OBFUSCATED/SHELLCODE)" if ent_val >= 7.0 else "STANDARD TRAFFIC"
+                st.markdown(f"<code style='color:{'#f85149' if ent_val >= 7.0 else '#3fb950'};'>{ent_val} bits/B ({ent_stat})</code>", unsafe_allow_html=True)
+
+        st.caption("CANONICAL HEX & ASCII DUMP (WIRESHARK FORMAT)")
+        st.code(sel_event["hex_dump"], language="text")
+
+    # -------------------------------------------------------------------------
+    # SECTION 4: STATEFUL PROGRESSIVE JAIL & IPS FIREWALL CONTROLLER
+    # -------------------------------------------------------------------------
+    st.markdown('<div class="section-title">// 04. STATEFUL PROGRESSIVE JAIL & FIREWALL QUARANTINE</div>', unsafe_allow_html=True)
+    st.caption("Fail2ban-style tiered mitigation engine featuring exponential backoff quarantine, background TTL lease reapers, and /24 subnet defense.")
+
+    if not df_jail.empty:
+        st.dataframe(df_jail, use_container_width=True, hide_index=True, height=220)
+    else:
+        st.info("No hosts currently quarantined. Run `python3 response_engine/auto_responder.py --batch` to enforce mitigation.")
+
+    # Manual Operator Enforcement Controls
+    st.caption("MANUAL OPERATOR MITIGATION OVERRIDE")
+    ctl1, ctl2, ctl3 = st.columns([2, 2, 1])
+    with ctl1:
+        manual_target = st.text_input("Target Host IP or Subnet Range:", placeholder="e.g. 192.168.1.185 or 10.0.0.0/24")
+    with ctl2:
+        manual_reason = st.text_input("Audit Reason:", value="Manual Operator Mitigation via SOC Console")
+    with ctl3:
+        st.write("&nbsp;")
+        action_type = st.segmented_control("Action:", ["Quarantine", "Pardon & Release"], default="Quarantine")
+
+    if st.button("Execute Netfilter Policy"):
+        if not manual_target:
+            st.error("Please specify a target IP address.")
         else:
-            c_row1_1, c_row1_2 = st.columns(2)
-            with c_row1_1:
-                st.subheader("Severity Classification")
-                sev_labels = {1: "Severity 1 (Critical)", 2: "Severity 2 (Medium)", 3: "Severity 3 (Low)"}
-                df_events["severity_name"] = df_events["severity"].map(sev_labels)
-                sev_counts = df_events["severity_name"].value_counts().reset_index()
-                sev_counts.columns = ["Level", "Count"]
-
-                fig_sev = px.pie(
-                    sev_counts,
-                    names="Level",
-                    values="Count",
-                    hole=0.55,
-                    color="Level",
-                    color_discrete_map={
-                        "Severity 1 (Critical)": "#ef4444",
-                        "Severity 2 (Medium)": "#f59e0b",
-                        "Severity 3 (Low)": "#3b82f6"
-                    }
-                )
-                fig_sev.update_layout(
-                    template="plotly_dark",
-                    paper_bgcolor="rgba(0,0,0,0)",
-                    plot_bgcolor="rgba(0,0,0,0)",
-                    margin=dict(t=20, b=20, l=20, r=20),
-                    height=280,
-                    legend=dict(orientation="h", yanchor="bottom", y=-0.25, xanchor="center", x=0.5)
-                )
-                st.plotly_chart(fig_sev, use_container_width=True)
-
-            with c_row1_2:
-                st.subheader("Top Detected Attack Signatures")
-                sig_counts = df_events["signature"].value_counts().head(6).reset_index()
-                sig_counts.columns = ["Signature", "Occurrences"]
-                fig_sig = px.bar(
-                    sig_counts,
-                    x="Occurrences",
-                    y="Signature",
-                    orientation="h",
-                    color="Occurrences",
-                    color_continuous_scale=["#1e3a8a", "#3b82f6", "#ef4444"]
-                )
-                fig_sig.update_layout(
-                    template="plotly_dark",
-                    paper_bgcolor="rgba(0,0,0,0)",
-                    plot_bgcolor="rgba(0,0,0,0)",
-                    yaxis=dict(autorange="reversed", title=""),
-                    xaxis=dict(title="Events"),
-                    coloraxis_showscale=False,
-                    margin=dict(t=10, b=10, l=10, r=10),
-                    height=280
-                )
-                st.plotly_chart(fig_sig, use_container_width=True)
-
-            c_row2_1, c_row2_2 = st.columns(2)
-            with c_row2_1:
-                st.subheader("Top Malicious Source IP Addresses")
-                ip_summary = df_events["src_ip"].value_counts().head(5).reset_index()
-                ip_summary.columns = ["IP Address", "Volume"]
-                fig_ip = px.bar(
-                    ip_summary,
-                    x="IP Address",
-                    y="Volume",
-                    color="Volume",
-                    color_continuous_scale="Reds"
-                )
-                fig_ip.update_layout(
-                    template="plotly_dark",
-                    paper_bgcolor="rgba(0,0,0,0)",
-                    plot_bgcolor="rgba(0,0,0,0)",
-                    xaxis=dict(title="Source IP"),
-                    yaxis=dict(title="Alerts"),
-                    coloraxis_showscale=False,
-                    margin=dict(t=10, b=10, l=10, r=10),
-                    height=260
-                )
-                st.plotly_chart(fig_ip, use_container_width=True)
-
-            with c_row2_2:
-                st.subheader("Protocol Distribution")
-                proto_summary = df_events["proto"].value_counts().reset_index()
-                proto_summary.columns = ["Protocol", "Events"]
-                fig_proto = px.bar(
-                    proto_summary,
-                    x="Events",
-                    y="Protocol",
-                    orientation="h",
-                    color="Protocol",
-                    color_discrete_sequence=["#38bdf8", "#818cf8", "#c084fc"]
-                )
-                fig_proto.update_layout(
-                    template="plotly_dark",
-                    paper_bgcolor="rgba(0,0,0,0)",
-                    plot_bgcolor="rgba(0,0,0,0)",
-                    yaxis=dict(autorange="reversed", title=""),
-                    xaxis=dict(title="Count"),
-                    showlegend=False,
-                    margin=dict(t=10, b=10, l=10, r=10),
-                    height=260
-                )
-                st.plotly_chart(fig_proto, use_container_width=True)
-
-            st.markdown("---")
-            st.subheader("Live Telemetry Event Log")
-
-            f1, f2, f3 = st.columns([1, 1, 2])
-            with f1:
-                sev_f = st.multiselect("Severity:", [1, 2, 3], default=[1, 2, 3], format_func=lambda x: sev_labels.get(x, str(x)))
-            with f2:
-                all_p = list(df_events["proto"].unique())
-                proto_f = st.multiselect("Protocol:", all_p, default=all_p)
-            with f3:
-                search = st.text_input("Filter Keyword:", placeholder="e.g. 192.168, SSH, SQL, T1190")
-
-            filtered = df_events[(df_events["severity"].isin(sev_f)) & (df_events["proto"].isin(proto_f))]
-            if search:
-                mask = (
-                    filtered["src_ip"].str.contains(search, case=False, na=False) |
-                    filtered["signature"].str.contains(search, case=False, na=False) |
-                    filtered["dest_ip"].str.contains(search, case=False, na=False) |
-                    filtered["mitre_technique"].str.contains(search, case=False, na=False)
-                )
-                filtered = filtered[mask]
-
-            cols_show = ["timestamp", "src_ip", "src_port", "dest_ip", "dest_port", "proto", "severity", "signature", "mitre_technique", "entropy"]
-            st.dataframe(filtered[cols_show], use_container_width=True, hide_index=True, height=300)
-
-    # -------------------------------------------------------------------------
-    # TAB 2: DEEP PACKET FORENSICS & HEX DISASSEMBLY
-    # -------------------------------------------------------------------------
-    with tab2:
-        st.subheader("Deep Packet Forensics & Payload Disassembly")
-        st.caption("Inspect raw network packet byte buffers, calculate Shannon Entropy randomness, and analyze hex/ASCII byte patterns.")
-
-        if df_events.empty:
-            st.info("No packets captured. Trigger attack simulation to populate forensic payloads.")
-        else:
-            event_choices = [
-                f"[{row['timestamp'].split('.')[0]}] {row['src_ip']} -> {row['signature'][:45]} (SID: {row['sid']})"
-                for _, row in df_events.iterrows()
-            ]
-            sel_idx = st.selectbox("Select Event for Byte-Level Forensics Inspection:", range(len(event_choices)), format_func=lambda x: event_choices[x])
-            sel_event = df_events.iloc[sel_idx]
-
-            st.markdown("#### Packet Header & Heuristics Summary")
-            meta_c1, meta_c2, meta_c3, meta_c4 = st.columns(4)
-            with meta_c1:
-                with st.container(border=True):
-                    st.write("**Flow Path:**")
-                    st.code(f"{sel_event['src_ip']}:{sel_event['src_port']} -> {sel_event['dest_ip']}:{sel_event['dest_port']}")
-            with meta_c2:
-                with st.container(border=True):
-                    st.write("**MITRE Technique:**")
-                    st.code(sel_event['mitre_technique'])
-            with meta_c3:
-                with st.container(border=True):
-                    st.write("**Payload Length:**")
-                    st.code(f"{sel_event['payload_bytes']} bytes")
-            with meta_c4:
-                with st.container(border=True):
-                    st.write("**Shannon Entropy:**")
-                    ent = sel_event['entropy']
-                    st.code(f"{ent} bits/byte ({'Anomalous' if ent >= 7.0 else 'Standard'})")
-
-            st.markdown("#### Canonical Wireshark / tcpdump Hex & ASCII Disassembly")
-            st.code(sel_event["hex_dump"], language="text")
-
-    # -------------------------------------------------------------------------
-    # TAB 3: STATEFUL JAIL & QUARANTINE MANAGER
-    # -------------------------------------------------------------------------
-    with tab3:
-        st.subheader("Active Stateful Jail & Quarantine Table")
-        st.caption("Fail2ban-style progressive mitigation engine with automatic TTL expiration and /24 subnet defense.")
-
-        if not df_jail.empty:
-            st.dataframe(df_jail, use_container_width=True, hide_index=True, height=220)
-        else:
-            st.info("No hosts currently quarantined. Run `python3 response_engine/auto_responder.py --batch` to enforce mitigation.")
-
-        st.markdown("---")
-        st.subheader("Manual Operator Enforcement Panel")
-
-        man_c1, man_c2, man_c3 = st.columns([2, 2, 1])
-        with man_c1:
-            manual_ip = st.text_input("Target IP / Subnet Address:", placeholder="e.g. 192.168.1.185 or 10.0.0.0/24")
-        with man_c2:
-            manual_reason = st.text_input("Enforcement / Audit Reason:", value="Manual Operator Mitigation via SOC Console")
-        with man_c3:
-            st.write("&nbsp;")
-            manual_action = st.segmented_control("Action:", ["Quarantine", "Pardon & Release"], default="Quarantine")
-
-        if st.button("Execute Action", type="primary"):
-            if not manual_ip:
-                st.error("Please specify a target IP address.")
+            jail = StatefulJailManager(dry_run=True)
+            if action_type == "Quarantine":
+                jail.jail_host(manual_target, manual_reason, severity=1)
+                st.success(f"Quarantine enforced for {manual_target}!")
             else:
-                jail = StatefulJailManager(dry_run=True)
-                if manual_action == "Quarantine":
-                    jail.jail_host(manual_ip, manual_reason, severity=1)
-                    st.success(f"Quarantine enforced for {manual_ip}!")
-                else:
-                    jail.execute_firewall_unban(manual_ip)
-                    st.success(f"Pardoned and released {manual_ip}!")
-                st.rerun()
+                jail.execute_firewall_unban(manual_target)
+                st.success(f"Pardoned and released {manual_target}!")
+            st.rerun()
 
     # -------------------------------------------------------------------------
-    # TAB 4: MITRE ATT&CK MATRIX NAVIGATOR
+    # SECTION 5: SURICATA DETECTION RULE ENGINE DEFINITIONS
     # -------------------------------------------------------------------------
-    with tab4:
-        st.subheader("MITRE ATT&CK Enterprise Framework Alignment")
-        st.caption("Correlates detected network intrusions with standard adversary Tactics, Techniques, and Procedures (TTPs).")
+    st.markdown('<div class="section-title">// 05. SURICATA DETECTION RULE ENGINE DEFINITIONS</div>', unsafe_allow_html=True)
+    st.caption("Syntax, regular expressions, and threshold tracking for the 12 custom detection signatures.")
 
-        mitre_rows = []
-        for sid, meta in mitre_db.items():
-            mitre_rows.append({
-                "SID": sid,
-                "Tactic": meta.get("tactic"),
-                "Tactic ID": meta.get("tactic_id"),
-                "Technique": meta.get("technique"),
-                "Technique ID": meta.get("technique_id"),
-                "CVSS Base Score": meta.get("severity_score"),
-                "Tactical Description": meta.get("description")
-            })
+    if not df_rules.empty:
+        st.dataframe(df_rules[["SID", "Protocol", "Signature Message", "Classification"]], use_container_width=True, hide_index=True)
 
-        df_mitre_table = pd.DataFrame(mitre_rows)
-        st.dataframe(df_mitre_table, use_container_width=True, hide_index=True, height=350)
-
-    # -------------------------------------------------------------------------
-    # TAB 5: SURICATA RULESET CATALOG
-    # -------------------------------------------------------------------------
-    with tab5:
-        st.subheader("Active Suricata Detection Ruleset (`rules/local.rules`)")
-        st.caption("Syntax, thresholds, and inspection logic for the 12 custom detection signatures.")
-
-        if not df_rules.empty:
-            st.dataframe(df_rules[["SID", "Protocol", "Signature Message", "Classification"]], use_container_width=True, hide_index=True)
-
-            st.markdown("#### Raw Signature Code Inspection")
-            selected_sid = st.selectbox("Inspect Rule Syntax by SID:", df_rules["SID"].tolist())
-            selected_rule = df_rules[df_rules["SID"] == selected_sid].iloc[0]
-            st.code(selected_rule["Raw Syntax"], language="text")
-        else:
-            st.error("Could not load rules/local.rules.")
+        st.caption("RAW SIGNATURE DISASSEMBLY & CODE AUDIT")
+        sel_sid = st.selectbox("Inspect Signature Syntax by SID:", df_rules["SID"].tolist())
+        target_rule = df_rules[df_rules["SID"] == sel_sid].iloc[0]
+        st.code(target_rule["Raw Syntax"], language="text")
 
 
 if __name__ == "__main__":
