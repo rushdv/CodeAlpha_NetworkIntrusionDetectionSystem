@@ -30,44 +30,7 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Enterprise Dashboard Typography and Component Styling
-st.markdown("""
-<style>
-    /* Clean enterprise typography and container adjustments */
-    header[data-testid="stHeader"] {
-        background-color: transparent;
-    }
-    .status-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 4px 10px;
-        border-radius: 4px;
-        font-size: 0.75rem;
-        font-weight: 600;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        background-color: rgba(34, 197, 94, 0.1);
-        color: #4ade80;
-        border: 1px solid rgba(34, 197, 94, 0.25);
-    }
-    .status-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background-color: #22c55e;
-        box-shadow: 0 0 6px #22c55e;
-    }
-    .subtle-header {
-        color: #94a3b8;
-        font-size: 0.85rem;
-        font-weight: 500;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        margin-bottom: 0.5rem;
-    }
-</style>
-""", unsafe_allow_html=True)
+
 
 
 def parse_eve_logs(log_path: str) -> pd.DataFrame:
@@ -191,17 +154,8 @@ def main():
     active_log_path = render_sidebar()
 
     # Header section
-    head_col, status_col = st.columns([4, 1], vertical_alignment="bottom")
-    with head_col:
-        st.title("Network Intrusion Detection System")
-        st.caption(f"SOC Telemetry & Mitigation Console | Active Feed: `{os.path.relpath(active_log_path, BASE_DIR)}`")
-    with status_col:
-        st.markdown(
-            '<div style="text-align: right; margin-bottom: 8px;">'
-            '<span class="status-badge"><span class="status-dot"></span> SENSORS ONLINE</span>'
-            '</div>',
-            unsafe_allow_html=True
-        )
+    st.title("Network Intrusion Detection System")
+    st.caption(f"SOC Telemetry & Mitigation Console | Active Feed: `{os.path.relpath(active_log_path, BASE_DIR)}`")
 
     # Ingest Data
     df_events = parse_eve_logs(active_log_path)
@@ -237,7 +191,7 @@ def main():
     chart_col1, chart_col2 = st.columns([1, 1])
 
     with chart_col1:
-        st.markdown('<div class="subtle-header">Severity Classification</div>', unsafe_allow_html=True)
+        st.subheader("Severity Classification")
         sev_labels = {1: "Severity 1 (Critical)", 2: "Severity 2 (Medium)", 3: "Severity 3 (Low)"}
         df_events["severity_name"] = df_events["severity"].map(sev_labels)
         sev_counts = df_events["severity_name"].value_counts().reset_index()
@@ -269,7 +223,7 @@ def main():
         st.plotly_chart(fig_sev, use_container_width=True)
 
     with chart_col2:
-        st.markdown('<div class="subtle-header">Top Detected Attack Signatures</div>', unsafe_allow_html=True)
+        st.subheader("Top Detected Attack Signatures")
         sig_counts = df_events["signature"].value_counts().head(6).reset_index()
         sig_counts.columns = ["Signature", "Occurrences"]
 
@@ -297,7 +251,7 @@ def main():
     chart_col3, chart_col4 = st.columns([1, 1])
 
     with chart_col3:
-        st.markdown('<div class="subtle-header">Top Malicious Source IP Addresses</div>', unsafe_allow_html=True)
+        st.subheader("Top Malicious Source IP Addresses")
         ip_summary = df_events["src_ip"].value_counts().head(5).reset_index()
         ip_summary.columns = ["IP Address", "Volume"]
 
@@ -321,7 +275,7 @@ def main():
         st.plotly_chart(fig_ip, use_container_width=True)
 
     with chart_col4:
-        st.markdown('<div class="subtle-header">Protocol Traffic Distribution</div>', unsafe_allow_html=True)
+        st.subheader("Protocol Traffic Distribution")
         proto_summary = df_events["proto"].value_counts().reset_index()
         proto_summary.columns = ["Protocol", "Events"]
 
@@ -347,7 +301,7 @@ def main():
 
     # Live Event Investigation Table
     st.markdown("---")
-    st.markdown('<div class="subtle-header">Security Event Log</div>', unsafe_allow_html=True)
+    st.subheader("Security Event Log")
 
     filter_c1, filter_c2, filter_c3 = st.columns([1, 1, 2])
     with filter_c1:
@@ -392,7 +346,7 @@ def main():
 
     # Firewall Mitigation Audit Section
     st.markdown("---")
-    st.markdown('<div class="subtle-header">Automated Firewall Mitigations (iptables / IPS Subsystem)</div>', unsafe_allow_html=True)
+    st.subheader("Automated Firewall Mitigations (iptables / IPS Subsystem)")
 
     if not df_mitigations.empty:
         st.dataframe(
