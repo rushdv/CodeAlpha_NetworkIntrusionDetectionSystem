@@ -4,12 +4,14 @@ Enterprise Network Intrusion Detection & Prevention Console
 Part of CodeAlpha Cybersecurity Internship (Task 4)
 
 Industrial High-Density SOC Interface:
+- Authoritative Header & Hardware Telemetry Ribbon
 - Multi-Panel Telemetry Grid
 - Deep Packet Byte-Level Forensics (Wireshark-Grade Hex/ASCII Disassembly)
 - Shannon Entropy Randomness Calculator
 - Stateful Progressive Jail & TTL Lease Controller
 - MITRE ATT&CK Enterprise Taxonomy Alignment
 - Suricata Rule Engine Syntax Inspector
+- Print / PDF Export Layout Optimization (No cutoffs, scaled A4 landscape)
 """
 
 import os
@@ -43,7 +45,7 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Raw Industrial SOC CSS Styling (No AI-sloppy gradients or pulsing dots)
+# Raw Industrial SOC CSS Styling & Print / PDF Optimization
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap');
@@ -60,13 +62,23 @@ st.markdown("""
         background-color: transparent;
     }
 
-    /* Industrial Top Status Bar */
+    /* Prominent Dominant Main Title */
+    .soc-main-title {
+        font-size: 2.1rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #f0f6fc;
+        margin-bottom: 6px;
+        line-height: 1.2;
+    }
+
+    /* Industrial Telemetry Ribbon */
     .soc-header-bar {
         background-color: #0d1117;
         border: 1px solid #30363d;
         border-radius: 6px;
-        padding: 10px 16px;
-        margin-bottom: 18px;
+        padding: 9px 16px;
+        margin-bottom: 22px;
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -109,26 +121,83 @@ st.markdown("""
         color: #58a6ff;
         border-left: 3px solid #1f6feb;
         padding-left: 10px;
-        margin-top: 24px;
+        margin-top: 26px;
         margin-bottom: 12px;
     }
 
-    /* Raw Forensics Terminal Container */
-    .forensic-terminal {
+    /* Industrial Sidebar Styling */
+    section[data-testid="stSidebar"] {
         background-color: #090d16;
-        border: 1px solid #30363d;
-        border-radius: 6px;
-        padding: 14px;
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 0.82rem;
-        color: #c9d1d9;
-        overflow-x: auto;
+        border-right: 1px solid #30363d;
+    }
+
+    section[data-testid="stSidebar"] hr {
+        border-color: #21262d;
     }
 
     /* Table styling tweaks */
     div[data-testid="stDataFrame"] {
         border: 1px solid #30363d;
         border-radius: 6px;
+    }
+
+    /* =========================================================================
+       PRINT & PDF EXPORT OPTIMIZATIONS (No cutoffs, full page scaling)
+       ========================================================================= */
+    @media print {
+        @page {
+            size: A4 landscape;
+            margin: 8mm 6mm 8mm 6mm;
+        }
+
+        /* Hide interactive non-report UI elements */
+        [data-testid="stSidebar"],
+        [data-testid="stSidebarCollapseButton"],
+        header[data-testid="stHeader"],
+        footer,
+        #MainMenu,
+        .stDeployButton,
+        button {
+            display: none !important;
+        }
+
+        /* Expand content to full 100% page width and scale cleanly */
+        .main, .block-container, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+            max-width: 100% !important;
+            width: 100% !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            zoom: 0.85; /* Proportional downscale ensuring all columns fit without horizontal clipping */
+        }
+
+        /* Prevent dataframes and tables from horizontal clipping or scrollbars */
+        div[data-testid="stDataFrame"], .stDataFrame, table {
+            width: 100% !important;
+            max-width: 100% !important;
+            overflow: visible !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+        }
+
+        /* Wrap code lines so hex dumps do not get truncated */
+        pre, code {
+            white-space: pre-wrap !important;
+            word-break: break-all !important;
+            overflow-x: visible !important;
+            font-size: 0.70rem !important;
+        }
+
+        /* Avoid breaking cards in the middle of pages */
+        .soc-header-bar, div[data-testid="stMetric"], .section-title, div[data-testid="stVerticalBlock"] > div {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+        }
+
+        /* Enforce rich background color reproduction on PDF */
+        * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
     }
 </style>
 """, unsafe_allow_html=True)
@@ -273,7 +342,6 @@ def parse_rules_file() -> pd.DataFrame:
 def render_sidebar():
     """Renders industrial sidebar navigation and interactive controls."""
     st.sidebar.markdown("### Telemetry Controls")
-    st.sidebar.caption("CodeAlpha Cybersecurity Internship — Task 4")
     st.sidebar.markdown("---")
 
     st.sidebar.markdown("#### Active Data Stream")
@@ -318,6 +386,12 @@ def render_sidebar():
             st.rerun()
 
     st.sidebar.markdown("---")
+    st.sidebar.markdown("#### Report Export")
+    if st.sidebar.button("Export / Print SOC Report (PDF)"):
+        st.html("<script>window.print();</script>")
+        st.sidebar.info("Browser print triggered. Select 'Save as PDF' (Landscape mode recommended).")
+
+    st.sidebar.markdown("---")
     st.sidebar.markdown("#### System Specifications")
     st.sidebar.markdown(
         """
@@ -336,22 +410,22 @@ def render_sidebar():
 def main():
     active_log_path = render_sidebar()
 
-    # Raw Industrial Status Ribbon
+    # Dominant Authoritative Tool Headline
+    st.markdown('<div class="soc-main-title">Network Intrusion Detection & Prevention System</div>', unsafe_allow_html=True)
+
+    # Dedicated System Hardware & Telemetry Status Ribbon
     st.markdown(f"""
     <div class="soc-header-bar">
         <div>
-            <span style="font-family: 'JetBrains Mono', monospace; font-weight: 700; color: #f0f6fc; font-size: 1.05rem;">
-                NETWORK INTRUSION DETECTION & PREVENTION SYSTEM
-            </span>
-            <span style="color: #8b949e; font-size: 0.8rem; margin-left: 10px;">
-                | CONSOLE FEED: <code>{os.path.relpath(active_log_path, BASE_DIR)}</code>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: #8b949e;">
+                TELEMETRY INGESTION: <code>{os.path.relpath(active_log_path, BASE_DIR)}</code>
             </span>
         </div>
         <div>
             <span class="soc-tag soc-tag-ok">SURICATA: ARMED</span>
             <span class="soc-tag soc-tag-ok">IPS JAIL: ACTIVE</span>
             <span class="soc-tag">EVE-JSON RFC-8259</span>
-            <span class="soc-tag">MITRE ATT&CK v14</span>
+            <span class="soc-tag">MITRE ATT&CK v14.1</span>
         </div>
     </div>
     """, unsafe_allow_html=True)
