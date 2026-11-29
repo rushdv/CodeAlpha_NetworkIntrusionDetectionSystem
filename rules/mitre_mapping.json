@@ -1,0 +1,102 @@
+{
+  "framework": "MITRE ATT&CK v14.1",
+  "taxonomy": "Enterprise Matrix",
+  "mappings": {
+    "1000001": {
+      "tactic_id": "TA0040",
+      "tactic": "Impact",
+      "technique_id": "T1498.001",
+      "technique": "Network Denial of Service: Direct Network Flood",
+      "severity_score": 5.5,
+      "description": "Adversary generates high volume ICMP Echo requests to saturate network bandwidth and degrade target availability."
+    },
+    "1000002": {
+      "tactic_id": "TA0040",
+      "tactic": "Impact",
+      "technique_id": "T1499.001",
+      "technique": "Endpoint Denial of Service: OS Exhaustion Flood",
+      "severity_score": 8.0,
+      "description": "Oversized ICMP payload designed to exploit IP fragmentation reassembly vulnerabilities and crash the host operating system."
+    },
+    "1000003": {
+      "tactic_id": "TA0007",
+      "tactic": "Discovery",
+      "technique_id": "T1046",
+      "technique": "Network Service Discovery: Port Scan",
+      "severity_score": 4.5,
+      "description": "Rapid transmission of TCP SYN packets across multiple listening ports to enumerate active network services."
+    },
+    "1000004": {
+      "tactic_id": "TA0007",
+      "tactic": "Discovery",
+      "technique_id": "T1046",
+      "technique": "Network Service Discovery: Stealth Null Scan",
+      "severity_score": 5.0,
+      "description": "TCP packets with zero control flags set to bypass stateless packet filters and elicit RFC 793 RST responses."
+    },
+    "1000005": {
+      "tactic_id": "TA0007",
+      "tactic": "Discovery",
+      "technique_id": "T1046",
+      "technique": "Network Service Discovery: Stealth Xmas Scan",
+      "severity_score": 5.0,
+      "description": "TCP packets with FIN, PSH, and URG flags active simultaneously to probe open/filtered port states."
+    },
+    "1000006": {
+      "tactic_id": "TA0007",
+      "tactic": "Discovery",
+      "technique_id": "T1046",
+      "technique": "Network Service Discovery: Stealth FIN Scan",
+      "severity_score": 5.0,
+      "description": "Unsolicited TCP FIN packets dispatched to map firewall boundaries and identify non-responsive open ports."
+    },
+    "1000007": {
+      "tactic_id": "TA0006",
+      "tactic": "Credential Access",
+      "technique_id": "T1110.001",
+      "technique": "Brute Force: Password Guessing",
+      "severity_score": 8.5,
+      "description": "High-frequency authentication connection attempts directed against SSH port 22 indicating credential stuffing or dictionary attacks."
+    },
+    "1000008": {
+      "tactic_id": "TA0006",
+      "tactic": "Credential Access",
+      "technique_id": "T1110.001",
+      "technique": "Brute Force: Password Guessing",
+      "severity_score": 7.5,
+      "description": "High-frequency authentication bursts against FTP port 21 aiming to discover valid credentials via brute-force enumeration."
+    },
+    "1000009": {
+      "tactic_id": "TA0001",
+      "tactic": "Initial Access",
+      "technique_id": "T1190",
+      "technique": "Exploit Public-Facing Application: SQL Injection",
+      "severity_score": 9.2,
+      "description": "Transmission of SQL UNION SELECT statements in HTTP requests to extract unauthorized relational database contents."
+    },
+    "1000010": {
+      "tactic_id": "TA0001",
+      "tactic": "Initial Access",
+      "technique_id": "T1190",
+      "technique": "Exploit Public-Facing Application: SQL Injection Bypass",
+      "severity_score": 9.0,
+      "description": "Boolean logic tautology injection (' OR '1'='1) intended to bypass authentication gates in web applications."
+    },
+    "1000011": {
+      "tactic_id": "TA0002",
+      "tactic": "Execution",
+      "technique_id": "T1059.007",
+      "technique": "Command and Scripting Interpreter: JavaScript (XSS)",
+      "severity_score": 6.8,
+      "description": "Injection of cross-site scripting script tags or encoded vectors targeting client browsers via untrusted HTTP parameters."
+    },
+    "1000012": {
+      "tactic_id": "TA0007",
+      "tactic": "Discovery",
+      "technique_id": "T1083",
+      "technique": "File and Directory Discovery: Path Traversal",
+      "severity_score": 7.0,
+      "description": "Dot-dot-slash sequence injection in HTTP URI targeting sensitive filesystem resources such as /etc/passwd."
+    }
+  }
+}
