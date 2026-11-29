@@ -12,6 +12,7 @@ venv/
 logs/eve.json
 logs/fast.log
 logs/blocked_ips.log
+logs/jail_state.json
 logs/suricata.log
 
 # Keep sample event log for demonstration
