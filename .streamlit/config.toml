@@ -1,3 +1,6 @@
+[client]
+toolbarMode = "developer"
+
 [theme]
 base = "dark"
 primaryColor = "#3b82f6"
@@ -7,6 +10,6 @@ textColor = "#e2e8f0"
 font = "sans serif"
 
 [server]
-headless = true
+headless = false
 enableCORS = false
 enableXsrfProtection = true
